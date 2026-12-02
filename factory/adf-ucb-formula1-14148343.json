@@ -1,0 +1,11 @@
+{
+	"name": "adf-ucb-formula1-14148343",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "chilecentral"
+}
