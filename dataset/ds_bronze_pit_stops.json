@@ -1,0 +1,19 @@
+{
+	"name": "ds_bronze_pit_stops",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "LS_SQL_Formula1",
+			"type": "LinkedServiceReference"
+		},
+		"folder": {
+			"name": "Bronze"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": "bronze",
+			"table": "pit_stops"
+		}
+	}
+}
