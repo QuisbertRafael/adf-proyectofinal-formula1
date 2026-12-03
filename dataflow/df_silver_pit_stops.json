@@ -13,9 +13,24 @@
 						"type": "DatasetReference"
 					},
 					"name": "source1"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_silver_results",
+						"type": "DatasetReference"
+					},
+					"name": "refResults"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_pit_stops",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
 			"transformations": [
 				{
 					"name": "limpiarParadas"
@@ -28,6 +43,18 @@
 				},
 				{
 					"name": "aggregate1"
+				},
+				{
+					"name": "selResults"
+				},
+				{
+					"name": "lookupResults"
+				},
+				{
+					"name": "validarReferencias"
+				},
+				{
+					"name": "select1"
 				}
 			],
 			"scriptLines": [
@@ -44,6 +71,30 @@
 				"     validateSchema: false,",
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
+				"source(output(",
+				"          resultId as integer,",
+				"          raceId as integer,",
+				"          driverId as integer,",
+				"          constructorId as integer,",
+				"          number as integer,",
+				"          grid as integer,",
+				"          position as integer,",
+				"          positionText as string,",
+				"          positionOrder as integer,",
+				"          points as decimal(6,2),",
+				"          laps as integer,",
+				"          time as string,",
+				"          milliseconds as long,",
+				"          fastestLap as integer,",
+				"          rank as integer,",
+				"          fastestLapTime as string,",
+				"          fastestLapSpeed as decimal(6,3),",
+				"          statusId as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> refResults",
 				"source1 derive(raceId = toInteger(trim(raceId)),",
 				"          driverId = toInteger(trim(driverId)),",
 				"          stop = toInteger(trim(stop)),",
@@ -70,7 +121,43 @@
 				"          time = first(time),",
 				"          duration = first(duration),",
 				"          milliseconds = first(milliseconds),",
-				"          duration_sec = first(duration_sec)) ~> aggregate1"
+				"          duration_sec = first(duration_sec)) ~> aggregate1",
+				"refResults select(mapColumn(",
+				"          ref_raceId = raceId,",
+				"          ref_driverId = driverId",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> selResults",
+				"aggregate1, selResults lookup(raceId == ref_raceId",
+				"     && driverId == ref_driverId,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookupResults",
+				"lookupResults filter(!isNull(ref_raceId) &&",
+				"!isNull(ref_driverId)) ~> validarReferencias",
+				"validarReferencias select(mapColumn(",
+				"          raceId,",
+				"          driverId,",
+				"          stop,",
+				"          lap,",
+				"          time,",
+				"          duration,",
+				"          milliseconds,",
+				"          duration_sec",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"select1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     recreate:true,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
 			]
 		}
 	}
