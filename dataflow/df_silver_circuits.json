@@ -1,0 +1,83 @@
+{
+	"name": "df_silver_circuits",
+	"properties": {
+		"folder": {
+			"name": "Silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_circuits",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_circuits",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "limpiarCircuitos"
+				},
+				{
+					"name": "validarCircuitos"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          circuitId as integer,",
+				"          circuitRef as string,",
+				"          name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          lat as string,",
+				"          lng as string,",
+				"          alt as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(circuitRef = trim(circuitRef),",
+				"          name = trim(name),",
+				"          location = trim(location),",
+				"          country = trim(country),",
+				"          lat = toDecimal(trim(lat), 9, 6),",
+				"          lng = toDecimal(trim(lng), 9, 6),",
+				"          url = trim(url),",
+				"          alt = iif(isInteger(trim(alt)), toInteger(trim(alt)), toInteger(null()))) ~> limpiarCircuitos",
+				"limpiarCircuitos filter(!isNull(circuitId) &&",
+				"circuitId > 0 &&",
+				"!isNull(name) &&",
+				"length(trim(name)) > 0 &&",
+				"!isNull(lat) &&",
+				"!isNull(lng) &&",
+				"lat >= -90 &&",
+				"lat <= 90 &&",
+				"lng >= -180 &&",
+				"lng <= 180) ~> validarCircuitos",
+				"validarCircuitos sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     recreate:true,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+			]
+		}
+	}
+}
